@@ -1,0 +1,25 @@
+# Chapter 9 - Deployment and Observability
+# Only what the tests, the guard, MCP and A2A listings need, so a CI job installs
+# in a minute rather than pulling torch. The full book environment is the root
+# requirements.txt.
+# Install:  pip install -r requirements.txt
+#
+# `langgraph dev` (the local LangSmith Deployment server) is not listed: unpinned,
+# `langgraph-cli[inmem]` makes pip backtrack through dozens of opentelemetry versions for
+# 20+ minutes. Install it separately, or take its versions from ../requirements.lock.txt.
+
+langchain>=1.3,<2
+langchain-core>=1.5,<2
+langgraph>=1.2,<2
+langgraph-sdk>=0.3
+langgraph-checkpoint-sqlite    # tests/test_custom.py; use langgraph-checkpoint-postgres in production
+langchain-mcp-adapters
+mcp
+a2a-sdk                       # server API changed in 1.0: routes + request handler, not A2AFastAPIApplication
+fastapi
+jinja2                        # Jinja2Templates in chapter9/fastapi/main.py
+uvicorn
+httpx
+
+pytest
+ruff
