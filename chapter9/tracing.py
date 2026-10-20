@@ -1,42 +1,41 @@
-"""Tracing of agent calls and intermediate results."""
+"""Read an agent's trajectory (which tools it called, with what arguments) from its messages."""
+
 import subprocess
 from urllib.parse import urlparse
 
-from config import set_environment
-from langchain.agents import AgentType, initialize_agent
-from langchain_core.tools import StructuredTool
-from langchain_openai.chat_models import ChatOpenAI
-from pydantic import HttpUrl
-
-set_environment()
+from langchain.agents import create_agent
+from langchain_core.messages import AIMessage, ToolMessage
+from langchain_core.tools import tool
 
 
-def ping(url: HttpUrl, return_error: bool) -> str:
+@tool
+def ping(url: str, return_error: bool = False) -> str:
     """Ping the fully specified url. Must include https:// in the url."""
-    hostname = urlparse(str(url)).netloc
-    completed_process = subprocess.run(
-        ["ping", "-c", "1", hostname], capture_output=True, text=True
-    )
-    output = completed_process.stdout
-    if return_error and completed_process.returncode != 0:
-        return completed_process.stderr
-    return output
+    hostname = urlparse(url).netloc
+    completed = subprocess.run(["ping", "-c", "1", hostname], capture_output=True, text=True)
+    if return_error and completed.returncode != 0:
+        return completed.stderr
+    return completed.stdout
 
 
-# alternatively annotate the ping() function with @tool
-ping_tool = StructuredTool.from_function(ping)
+def trajectory(result: dict) -> list[dict]:
+    """Pair every tool call the model made with the output it got back."""
+    outputs = {m.tool_call_id: m.content for m in result["messages"] if isinstance(m, ToolMessage)}
+    return [
+        {"tool": call["name"], "args": call["args"], "output": outputs.get(call["id"])}
+        for message in result["messages"]
+        if isinstance(message, AIMessage)
+        for call in message.tool_calls
+    ]
 
-
-llm = ChatOpenAI(model="gpt-3.5-turbo-0613", temperature=0)
-agent = initialize_agent(
-    llm=llm,
-    tools=[ping_tool],
-    agent=AgentType.OPENAI_MULTI_FUNCTIONS,
-    return_intermediate_steps=True,  # IMPORTANT!
-)
-
-result = agent("What's the latency like for https://langchain.com?")
-print(result)
 
 if __name__ == "__main__":
-    pass
+    from langchain.chat_models import init_chat_model
+
+    agent = create_agent(init_chat_model("anthropic:claude-haiku-5-5"), tools=[ping])
+    result = agent.invoke(
+        {"messages": [("user", "What's the latency like for https://langchain.com?")]}
+    )
+    print(result["messages"][-1].text)
+    for step in trajectory(result):
+        print(step)
