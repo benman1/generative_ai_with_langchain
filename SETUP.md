@@ -38,7 +38,7 @@ On Windows, please install [Microsoft C++ Build Tools](https://visualstudio.micr
 ### Conda
 This is the recommended method for installing dependencies. Please make sure you have [anaconda](https://www.anaconda.com/download) installed.
 
-First create the environment for the book that contains all the dependencies:
+First create the environment for the book (Python 3.11) that contains the dependencies for the chapters rebuilt for LangChain v1 (chapters 4, 8 and 9):
 ```bash
 conda env create --file=langchain_ai.yaml
 ```
@@ -56,6 +56,16 @@ Please note that on Windows, you have to remove the ncurses and readline depende
 ```bash
 pip install -r requirements.txt
 ```
+
+`requirements.txt` gives version ranges. `requirements.lock.txt` lists the exact versions that were tested together (macOS, Python 3.11); use it to reproduce the book's results exactly.
+
+Chapters 1 to 3 and 5 to 7 still contain second-edition code written for LangChain 0.3. Their pins are in `requirements-legacy.txt`. Install it into a separate environment: the two files conflict on `langchain`.
+
+Each rebuilt chapter also has its own `requirements.txt` (for example `chapter8/requirements.txt`) with the packages that chapter needs and a note on why each is pinned. The root file covers all of them, so you only need the chapter file if you install a single chapter.
+
+**RAGAS is optional.** `ragas` 0.4.3 imports a path that `langchain-community` 0.4 removed, so it fails to import in this environment. Chapter 8's notebook skips that one cell and runs the same faithfulness check without the package. To run the RAGAS cell, create a separate environment with `langchain-community==0.3.30` and `ragas==0.4.3`.
+
+**Use the book's kernel in Jupyter.** A notebook runs in whichever environment its kernel points to, not the one you launched Jupyter from. After activating the environment, register it with `python -m ipykernel install --user --name langchain_ai` and select that kernel.
 
 If you are working with a slow internet connection, you might see a timeout with pip (this can also happen with conda and pip). As a workaround, you can increase the timeout setting like this:
 ```bash
