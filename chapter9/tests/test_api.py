@@ -62,3 +62,12 @@ def test_health_never_calls_the_model_and_ready_reports_a_failed_dependency():
     response = down.get("/ready")
     assert (response.status_code, response.json()["error"]) == (503, "index unreachable")
     assert down.get("/health").status_code == 200
+
+
+def test_page_sends_json_frames_and_never_parses_model_output_as_html():
+    page = client().get("/").text
+    # the server reads JSON frames; the page once sent bare text and never showed the question
+    assert 'ws.send(JSON.stringify({ message: message }))' in page
+    # streamed model text and the user's question go in as text nodes, not innerHTML
+    assert "createTextNode(data.message)" in page
+    assert "p.innerHTML += data.message" not in page

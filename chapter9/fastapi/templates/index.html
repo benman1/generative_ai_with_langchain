@@ -75,13 +75,13 @@
             header.innerHTML = "Chatbot is typing...";
             var p = messages.lastChild.lastChild;
             if (data.message === "\n") {
-              p.innerHTML += "<br>";
+              p.appendChild(document.createElement("br"));
             } else {
-              p.innerHTML += data.message;
+              p.appendChild(document.createTextNode(data.message));
             }
           } else if (data.message_type === "info") {
             var header = document.getElementById("header");
-            header.innerHTML = data.message;
+            header.textContent = data.message;
           } else if (data.message_type === "end") {
             var header = document.getElementById("header");
             header.innerHTML = "Ask a question";
@@ -95,16 +95,8 @@
             button.innerHTML = "Send";
             button.disabled = false;
             var p = messages.lastChild.lastChild;
-            p.innerHTML += data.message;
+            p.appendChild(document.createTextNode(data.message));
           }
-        } else {
-          var div = document.createElement("div");
-          div.className = "client-message";
-          var p = document.createElement("p");
-          p.innerHTML = "<strong>" + "You: " + "</strong>";
-          p.innerHTML += data.message;
-          div.appendChild(p);
-          messages.appendChild(div);
         }
         // Scroll to the bottom of the chat
         messages.scrollTop = messages.scrollHeight;
@@ -116,7 +108,20 @@
         if (message === "") {
           return;
         }
-        ws.send(message);
+        // Show the question, as text: model output and user input must never be parsed as HTML
+        var messages = document.getElementById("messages");
+        var div = document.createElement("div");
+        div.className = "client-message";
+        var p = document.createElement("p");
+        var label = document.createElement("strong");
+        label.textContent = "You: ";
+        p.appendChild(label);
+        p.appendChild(document.createTextNode(message));
+        div.appendChild(p);
+        messages.appendChild(div);
+        messages.scrollTop = messages.scrollHeight;
+
+        ws.send(JSON.stringify({ message: message }));
         document.getElementById("messageText").value = "";
 
         // Turn the button into a loading button
