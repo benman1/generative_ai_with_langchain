@@ -18,6 +18,6 @@ jobs:
           cache: pip
           cache-dependency-path: chapter9/requirements.txt
       - run: pip install -r chapter9/requirements.txt
-      - run: ruff check chapter9/tests chapter9/guardrails chapter9/mcp chapter9/a2a_agents chapter9/fastapi chapter9/custom chapter9/deployment chapter9/cost.py chapter9/tracing.py
+      - run: ruff check chapter9/tests chapter9/guardrails chapter9/mcp chapter9/a2a_agents chapter9/fastapi chapter9/custom chapter9/deployment chapter9/agentcore chapter9/langsmith_trace_demo.py chapter9/cost.py chapter9/tracing.py
       - name: Tests (no API key; models are scripted)
         run: pytest chapter9/tests -q
