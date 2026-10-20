@@ -1,127 +1,97 @@
-"""FastAPI webapp."""
-import asyncio
+"""FastAPI chat service around a LangChain v1 agent, with per-thread memory and token streaming."""
+
 import logging
-import json
-from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
-from fastapi.templating import Jinja2Templates
-from fastapi.staticfiles import StaticFiles
-from fastapi.responses import HTMLResponse
-from langchain.callbacks import AsyncIteratorCallbackHandler
-from langchain_anthropic import ChatAnthropic
-from langchain_core.messages import HumanMessage
+import os
+from pathlib import Path
+
 import uvicorn
+from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
+from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.templating import Jinja2Templates
+from langchain.agents import create_agent
+from langchain.chat_models import init_chat_model
+from langgraph.checkpoint.memory import InMemorySaver
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
-from config import set_environment
-set_environment()
 
-# Initialize FastAPI app
-app = FastAPI()
+SYSTEM_PROMPT = "You are a concise travel assistant."
 
-# Setup templates and static files
-templates = Jinja2Templates(directory="templates")
-app.mount("/static", StaticFiles(directory="static"), name="static")
 
-# Initialize a non-streaming LLM for the regular API endpoints
-regular_llm = ChatAnthropic(
-    model="claude-3-sonnet-20240229",
-    temperature=0
-)
+def build_agent(model=None):
+    """Create the agent. The checkpointer keeps one conversation per thread_id."""
+    model = model or init_chat_model(
+        os.environ.get("MODEL", "anthropic:claude-haiku-5-5"), temperature=0
+    )
+    return create_agent(model, system_prompt=SYSTEM_PROMPT, checkpointer=InMemorySaver())
 
-# Root endpoint
-@app.get("/", response_class=HTMLResponse)
-async def get(request: Request):
-    return templates.TemplateResponse("index.html", {"request": request})
 
-# Chat endpoint
-@app.post("/chat")
-async def chat(request: Request):
-    data = await request.json()
-    user_message = data.get("message", "")
-    if not user_message:
-        return {"response": "No message provided"}
+def create_app(agent, ready_checks=()) -> FastAPI:
+    """`ready_checks` are callables that raise when a dependency (a vector store) is down."""
+    app = FastAPI()
+    templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 
-    # Create the messages for the LLM
-    messages = [HumanMessage(content=user_message)]
-    response = regular_llm.invoke(messages)
-    return {"response": response.content}
+    @app.get("/", response_class=HTMLResponse)
+    async def index(request: Request):
+        return templates.TemplateResponse(request, "index.html")
 
-# WebSocket for streaming responses
-@app.websocket("/ws")
-async def websocket_endpoint(websocket: WebSocket):
-    await websocket.accept()
-    try:
-        while True:
-            # Create a new callback handler for each request
-            callback_handler = AsyncIteratorCallbackHandler()
+    @app.get("/health")
+    async def health():
+        """Liveness: the process is up. It never calls the model, so a probe costs nothing."""
+        return {"status": "ok"}
 
-            # Receive message from client
-            data = await websocket.receive_text()
-            logger.info(f"Received WebSocket data: {repr(data)}")
-
-            # Extract user message
+    @app.get("/ready")
+    async def ready():
+        """Readiness: every dependency check passes. Cheap checks only, never a model call."""
+        for check in ready_checks:
             try:
-                parsed_data = json.loads(data)
-                user_message = parsed_data.get("message", "")
-            except json.JSONDecodeError:
-                user_message = data
+                check()
+            except Exception as error:
+                return JSONResponse(
+                    status_code=503, content={"status": "unready", "error": str(error)}
+                )
+        return {"status": "ready"}
 
-            if not user_message:
-                await websocket.send_json({
-                    "sender": "bot",
-                    "message_type": "error",
-                    "message": "No message provided"
-                })
-                continue
+    @app.post("/chat")
+    async def chat(request: Request):
+        data = await request.json()
+        message = data.get("message", "")
+        if not message:
+            return {"response": "No message provided"}
+        config = {"configurable": {"thread_id": data.get("thread_id", "default")}}
+        result = await agent.ainvoke({"messages": [("user", message)]}, config)
+        return {"response": result["messages"][-1].text}
 
-            # Start notification
-            await websocket.send_json({
-                "sender": "bot",
-                "message_type": "start"
-            })
+    @app.websocket("/ws")
+    async def stream(websocket: WebSocket):
+        await websocket.accept()
+        config = {"configurable": {"thread_id": str(id(websocket))}}
+        try:
+            while True:
+                message = (await websocket.receive_json()).get("message", "")
+                if not message:
+                    await websocket.send_json(
+                        {
+                            "sender": "bot",
+                            "message_type": "error",
+                            "message": "No message provided",
+                        }
+                    )
+                    continue
+                await websocket.send_json({"sender": "bot", "message_type": "start"})
+                async for chunk, _ in agent.astream(
+                    {"messages": [("user", message)]}, config, stream_mode="messages"
+                ):
+                    if chunk.text:
+                        await websocket.send_json(
+                            {"sender": "bot", "message_type": "stream", "message": chunk.text}
+                        )
+                await websocket.send_json({"sender": "bot", "message_type": "end"})
+        except WebSocketDisconnect:
+            logger.info("Client disconnected")
 
-            # Create a streaming model instance with the callback handler for this specific request
-            streaming_llm = ChatAnthropic(
-                model="claude-3-sonnet-20240229",
-                temperature=0,
-                callbacks=[callback_handler],
-                streaming=True
-            )
+    return app
 
-            # Start generation in a background task
-            async def generate_response():
-                messages = [HumanMessage(content=user_message)]
-                await streaming_llm.ainvoke(messages)
-
-            task = asyncio.create_task(generate_response())
-
-            # Stream the response pieces as they become available
-            async for token in callback_handler.aiter():
-                await websocket.send_json({
-                    "sender": "bot",
-                    "message_type": "stream",
-                    "message": token
-                })
-
-            # Ensure the task is complete
-            await task
-
-            # Send completion notification
-            await websocket.send_json({
-                "sender": "bot",
-                "message_type": "end"
-            })
-
-    except WebSocketDisconnect:
-        logger.info("Client disconnected")
-    except Exception as e:
-        logger.error(f"Error in WebSocket: {str(e)}", exc_info=True)
-        await websocket.send_json({
-            "sender": "bot",
-            "message_type": "error",
-            "message": f"Error: {str(e)}"
-        })
 
 if __name__ == "__main__":
-    uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)
+    uvicorn.run(create_app(build_agent()), host="127.0.0.1", port=8000)
