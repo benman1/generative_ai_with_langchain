@@ -20,6 +20,7 @@ fastapi
 jinja2                        # Jinja2Templates in chapter9/fastapi/main.py
 uvicorn
 httpx
+bedrock-agentcore            # chapter9/agentcore; tests skip if it is absent
 
 pytest
 ruff
