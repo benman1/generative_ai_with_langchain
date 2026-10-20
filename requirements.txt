@@ -1,0 +1,68 @@
+# Generative AI with LangChain and LangGraph, third edition
+# One environment for every chapter rebuilt for LangChain v1 (chapters 4, 8, 9).
+# Python 3.11. Install:  pip install -r requirements.txt
+# Exact versions that were tested together: requirements.lock.txt
+#
+# Chapters 1 to 3 and 5 to 7 still contain second-edition code. Their pins are
+# in requirements-legacy.txt (langchain 0.3); do not install both files into
+# one environment.
+
+# --- core: langchain 1.0 moved a lot of surface into langchain-classic, and
+# --- older tutorials' imports raise ModuleNotFoundError, not a warning
+langchain>=1.3,<2
+langchain-core>=1.5,<2
+langchain-classic>=1.0        # langchain.evaluation, langchain.smith, legacy chains
+langgraph>=1.2,<2
+langgraph-sdk>=0.3
+langsmith>=0.14               # Client.evaluate(), the current dataset/eval API
+python-dotenv                 # loads LANGSMITH_API_KEY etc. from a local .env
+
+# --- model providers
+langchain-openai>=1.4
+langchain-anthropic>=1.4
+langchain-huggingface
+
+# --- ARCHIVED / SUNSET upstream: loaders, BM25Retriever, FAISS, SemanticChunker
+langchain-community>=0.4
+langchain-experimental>=0.4
+langchain-text-splitters>=1.0
+
+# --- retrieval
+rank-bm25
+faiss-cpu
+jq                            # JSONLoader (chapter 4, document processing)
+numpy<2                       # torch has no numpy 2 build for Intel macOS
+pandas
+
+# --- local models, so the notebooks run with no API key
+model2vec                     # static CPU embeddings (potion-retrieval-32M)
+sentence-transformers         # cross-encoder reranker
+transformers<5                # 5.x needs a newer torch than macOS wheels provide
+datasets<4                    # 4+ pulls pyarrow builds that need numpy 2
+pyarrow<21
+evaluate                      # pass@k (chapter 8)
+
+# --- deployment (chapter 9)
+fastapi
+jinja2
+uvicorn
+httpx
+mcp
+langchain-mcp-adapters
+a2a-sdk
+langgraph-cli[inmem]
+
+# --- data model, figures, tooling
+pydantic>=2
+matplotlib
+requests
+jupyter
+ipykernel
+pytest
+ruff
+
+# RAGAS is optional and deliberately not listed. 0.4.3 imports a path that
+# langchain-community 0.4 removed, so `import ragas` fails here; chapter 8's
+# notebook skips that one cell and runs the same faithfulness check without
+# the package. To run the RAGAS cell, use a separate environment with
+# langchain-community==0.3.30 and ragas==0.4.3.
