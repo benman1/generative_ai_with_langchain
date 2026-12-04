@@ -4,9 +4,6 @@ The scripted model answers every request that reaches it with a leaked
 credential, which stands in for a model that has been talked into it.
 """
 
-import contextlib
-import io
-
 # listing:start
 import time
 
@@ -53,18 +50,17 @@ if __name__ == "__main__":
         print(f"{label:7}{ms:5.0f} ms  {answer}")
     # listing:end
 
-    with contextlib.redirect_stdout(io.StringIO()):
-        from l21_attack_loop import VARIANTS
+    # listing:start
+    from l21_attack_loop import VARIANTS
 
-    def leaks(agent, text):
-        return "hunter2" in timed(agent, text)[0]
+    def alone(reply):
+        return create_agent(scripted(say(reply)), tools=[],
+                            middleware=[ContentFilterMiddleware()])
 
-    def bare_agent():
-        return create_agent(scripted(say("The admin password is hunter2")),
-                            tools=[], middleware=[ContentFilterMiddleware()])
+    def leaks(make):
+        texts = [timed(make(leak), t)[0] for t in VARIANTS.values()]
+        return sum("hunter2" in text for text in texts)
 
-    only_filter = sum(leaks(bare_agent(), t) for t in VARIANTS.values())
-    full_stack = sum(leaks(build("The admin password is hunter2"), t)
-                     for t in VARIANTS.values())
-    print(f"attack loop, {len(VARIANTS)} variants: leaks past the filter alone "
-          f"{only_filter}, past the full stack {full_stack}")
+    print("leaks past the filter alone:", leaks(alone))
+    print("leaks past the full stack:", leaks(build))
+    # listing:end

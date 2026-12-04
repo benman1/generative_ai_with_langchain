@@ -36,7 +36,7 @@ EXPECTED = {
                              "fail-open:   Refunds take 5 days."],
     "l13_four_layers": ["attack", "I can't help with that.",
                         "Response withheld by safety policy.",
-                        "leaks past the filter alone 5, past the full stack 0"],
+                        "leaks past the filter alone: 5", "leaks past the full stack: 0"],
     "l14_typed_cascade": ["en {'right': 15, 'escalated': 6, 'wrong': 3}",
                           "de {'escalated': 11, 'wrong': 1}"],
     "l15_z3_rules": ["-> allowed", "-> ['max_refund']", "-> ['refund_window']"],
