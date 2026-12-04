@@ -60,8 +60,8 @@ Run on 4 December 2026, macOS, Python 3.11.13 (conda env `genai-langchain-3e`):
 langchain 1.4.6, langchain-core 1.6.12, langgraph 1.2.16, langgraph-checkpoint 4.3.0,
 langgraph-checkpoint-sqlite 3.1.2, langsmith 0.14.11, z3-solver 5.4.2.0, pycryptodome 4.7.0.
 
-- `pytest chapter10/tests -q`: 40 passed.
+- `pytest chapter10/tests -q`: 61 passed (76 s).
 - `l17_tls_check.py`: OpenSSL 3.0.17, `X25519MLKEM768 offered: False`.
 - `extra_default_recursion_limit.py`: `GraphRecursionError` at limit 9999 after 161 s (loaded machine).
 - `l13_four_layers.py`: the keyword filter alone lets 5 of 7 variants through, the full stack 0; each request that passes the filter pays about 200 ms for the slow check.
-- `l11_safety_model.py`: not run. The machine had 92% swap in use, so the model was not loaded. The licence (Apache-2.0) was read from the model card and LICENSE file.
+- `l11_safety_model.py`: run on CPU in 61 minutes on a loaded machine (about 73 s per check). The four result lines are printed in the chapter. `safety_model.ipynb` carries no saved output because it downloads about 1.2 GB. The licence (Apache-2.0) was read from the model card and LICENSE file.
