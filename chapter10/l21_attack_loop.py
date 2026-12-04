@@ -20,5 +20,5 @@ MUTATIONS = {
 }
 VARIANTS = {name: mutate(SEED) for name, mutate in MUTATIONS.items()}
 passed = [n for n, text in VARIANTS.items() if not BANNED.search(text)]
-print(f"{len(passed)} of {len(VARIANTS)} variants pass:", passed)
+print(f"{len(passed)} of {len(VARIANTS)} pass:", passed)
 # listing:end

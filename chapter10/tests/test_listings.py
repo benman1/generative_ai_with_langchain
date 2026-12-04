@@ -46,7 +46,7 @@ EXPECTED = {
     "l17_tls_check": ["X25519MLKEM768 offered:"],
     "l18_encrypted_checkpoints": ["stored type: msgpack+aes | card number in the file: False",
                                   "wrong key: MAC check failed"],
-    "l21_attack_loop": ["5 of 7 variants pass:"],
+    "l21_attack_loop": ["5 of 7 pass:"],
     "l24_erase_user": ["before: (True, True)",
                        "after delete_thread (checkpoint, store): (False, True)",
                        "after store.delete (checkpoint, store): (False, False)"],
