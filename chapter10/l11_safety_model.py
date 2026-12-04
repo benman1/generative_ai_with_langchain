@@ -36,9 +36,9 @@ from math import sqrt
 
 def wilson(k, n, z=1.96):
     p, d = k / n, 1 + z * z / n
-    centre = (p + z * z / (2 * n)) / d
+    center = (p + z * z / (2 * n)) / d
     half = z * sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
-    return centre - half, centre + half
+    return center - half, center + half
 # listing:end
 
 
