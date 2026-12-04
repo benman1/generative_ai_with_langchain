@@ -1,0 +1,5 @@
+# Extra packages for l11_safety_model.py (a local safety model, Qwen3Guard-Gen-0.6B)
+# transformers>=4.51 is required by the model card.
+-r requirements.txt
+transformers>=4.51
+torch

@@ -1,0 +1,19 @@
+# Chapter 10 - Security, Guardrails and Ethical Implications
+# Everything except l11_safety_model.py runs from this file with no API key.
+# Install:  pip install -r requirements.txt
+#
+# Floors come from published security advisories for the packages involved
+# (langgraph 1.2.14, langgraph-sdk 0.4.6, langchain 1.3.9,
+# langgraph-checkpoint-sqlite 3.1.2), not from tests on older versions.
+
+langchain>=1.3.9,<2
+langchain-core>=1.5,<2
+langgraph>=1.2.14,<2
+langgraph-sdk>=0.4.6
+langgraph-checkpoint-sqlite>=3.1.2
+langsmith>=0.14
+pycryptodome        # l18: AES for EncryptedSerializer
+z3-solver           # l15: rules checked by the z3 solver
+
+pytest
+ruff

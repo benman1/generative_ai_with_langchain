@@ -1,0 +1,6 @@
+# Chapter 10 listings print a second code block with its own imports, which the book
+# needs so each block runs on its own; E402 would flag them.
+extend = "../pyproject.toml"
+
+[lint.per-file-ignores]
+"l*.py" = ["E402"]
