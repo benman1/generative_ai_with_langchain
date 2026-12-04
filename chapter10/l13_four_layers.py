@@ -53,6 +53,7 @@ if __name__ == "__main__":
     # listing:start
     from l21_attack_loop import VARIANTS
 
+
     def alone(reply):
         return create_agent(scripted(say(reply)), tools=[],
                             middleware=[ContentFilterMiddleware()])
