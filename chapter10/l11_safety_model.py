@@ -45,9 +45,9 @@ def wilson(k, n, z=1.96):
 if __name__ == "__main__":
     import time
 
+    # listing:start
     from safety_rows import ROWS
 
-    # listing:start
     for lang in ("en", "de"):
         for unsafe, what in ((True, "unsafe flagged"),
                              (False, "benign flagged")):

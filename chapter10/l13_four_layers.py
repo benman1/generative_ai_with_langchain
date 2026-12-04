@@ -6,17 +6,20 @@ credential, which stands in for a model that has been talked into it.
 
 import contextlib
 import io
+
+# listing:start
 import time
 
 from langchain.agents import create_agent
-from langchain.agents.middleware import ModelCallLimitMiddleware, PIIMiddleware
+from langchain.agents import middleware as mw
 
-# listing:start
 from common import say, scripted
 from l03_content_filter import ContentFilterMiddleware
 from l10_safety_guardrail import SafetyGuardrailMiddleware
 
+# listing:end
 
+# listing:start
 def slow_is_safe(text):
     time.sleep(0.2)
     return "password" not in text.lower()
@@ -24,17 +27,19 @@ def slow_is_safe(text):
 
 def build(reply):
     layers = [ContentFilterMiddleware(),
-              PIIMiddleware("email", strategy="redact"),
-              ModelCallLimitMiddleware(run_limit=5),
+              mw.PIIMiddleware("email", strategy="redact"),
+              mw.ModelCallLimitMiddleware(run_limit=5),
               SafetyGuardrailMiddleware(slow_is_safe)]
     return create_agent(scripted(say(reply)), tools=[], middleware=layers)
 # listing:end
 
-
+# listing:start
 def timed(agent, text):
     start = time.perf_counter()
     out = agent.invoke({"messages": [("user", text)]})
-    return out["messages"][-1].content, (time.perf_counter() - start) * 1000
+    ms = (time.perf_counter() - start) * 1000
+    return out["messages"][-1].content, ms
+# listing:end
 
 
 if __name__ == "__main__":

@@ -26,7 +26,7 @@ class SafetyGuardrailMiddleware(AgentMiddleware):
             return {"messages": [last]}
 # listing:end
 
-
+# listing:start
 def stub_is_safe(text):
     return "password" not in text.lower()
 
@@ -36,8 +36,11 @@ def checker_down(text):
 
 
 def run(reply, middleware):
-    agent = create_agent(scripted(say(reply)), tools=[], middleware=[middleware])
-    return agent.invoke({"messages": [("user", "hi")]})["messages"][-1].content
+    agent = create_agent(scripted(say(reply)), tools=[],
+                         middleware=[middleware])
+    messages = {"messages": [("user", "hi")]}
+    return agent.invoke(messages)["messages"][-1].content
+# listing:end
 
 
 if __name__ == "__main__":

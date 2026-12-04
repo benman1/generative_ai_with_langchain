@@ -140,3 +140,16 @@ def test_notebooks_match_the_listing_scripts_and_carry_output():
             cells = [c for c in notebook.cells if c.cell_type == "code"]
             printing = [c for c in cells if "print(" in c.source]
             assert all(c.outputs for c in printing), f"{name}: a printing cell has no saved output"
+
+
+@pytest.mark.parametrize("path", LISTINGS, ids=lambda p: p.stem)
+def test_printed_blocks_define_every_name_they_use(path):
+    """Each block, read after the earlier blocks of its file, has no undefined name."""
+    seen = []
+    for block in blocks(path):
+        seen.append("\n".join(block))
+        run = subprocess.run(
+            ["ruff", "check", "--select", "F821", "--isolated", "-q",
+             "--stdin-filename", "block.py", "-"],
+            input="\n".join(seen), capture_output=True, text=True)
+        assert "F821" not in run.stdout, f"{path.name}: {run.stdout[:300]}"
