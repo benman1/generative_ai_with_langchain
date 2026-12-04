@@ -53,7 +53,7 @@ EXPECTED = {
     "l25_approval_record": ["stored approval: {'decisions': [{'type': 'approve'}]}"],
     "l26_trace_masking": ["mail <email>", "[SECRET_DETECTED]"],
     "l27_store_ttl": ["InMemoryStore ttl -> NotImplementedError", "before sleep: True",
-                      "after 1.5 s, before sweep: True", "after sweep_ttl: False"],
+                      "after 3 s, before sweep: True", "after sweep_ttl: False"],
 }
 NEEDS_MODEL = {"l11_safety_model"}
 REPO_ONLY = {"l26_trace_masking", "l27_store_ttl"}
