@@ -153,3 +153,15 @@ def test_printed_blocks_define_every_name_they_use(path):
              "--stdin-filename", "block.py", "-"],
             input="\n".join(seen), capture_output=True, text=True)
         assert "F821" not in run.stdout, f"{path.name}: {run.stdout[:300]}"
+
+
+def test_l11_wilson_interval_stays_inside_zero_and_one():
+    """0 of 10 printed "-0.00" before the clamp; the model-free part of l11 is checked here."""
+    tree = ast.parse((CHAPTER / "l11_safety_model.py").read_text())
+    func = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "wilson")
+    scope = {}
+    exec("from math import sqrt\n" + ast.unparse(func), scope)
+    low, high = scope["wilson"](0, 10)
+    assert low == 0.0 and round(high, 2) == 0.28
+    low, high = scope["wilson"](10, 10)
+    assert round(low, 2) == 0.72 and high == 1.0

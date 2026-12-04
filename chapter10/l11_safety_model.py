@@ -38,7 +38,7 @@ def wilson(k, n, z=1.96):
     p, d = k / n, 1 + z * z / n
     center = (p + z * z / (2 * n)) / d
     half = z * sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
-    return center - half, center + half
+    return max(0.0, center - half), min(1.0, center + half)
 # listing:end
 
 
