@@ -17,3 +17,6 @@ z3-solver           # l15: rules checked by the z3 solver
 
 pytest
 ruff
+jupyter
+nbformat
+nbclient

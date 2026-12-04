@@ -4,3 +4,4 @@ extend = "../pyproject.toml"
 
 [lint.per-file-ignores]
 "l*.py" = ["E402"]
+"*.ipynb" = ["E402"]
