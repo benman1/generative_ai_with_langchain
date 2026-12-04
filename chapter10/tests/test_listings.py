@@ -123,3 +123,20 @@ def test_safety_rows_are_balanced():
         unsafe = [r for r in ROWS if r[2] == lang and r[1]]
         benign = [r for r in ROWS if r[2] == lang and not r[1]]
         assert len(unsafe) == len(benign) == 10
+
+
+def test_notebooks_match_the_listing_scripts_and_carry_output():
+    import nbformat
+
+    from build_notebooks import NOTEBOOKS, body
+
+    for name, (_, stems) in NOTEBOOKS.items():
+        notebook = nbformat.read(CHAPTER / name, 4)
+        sources = [c.source for c in notebook.cells if c.cell_type == "code"]
+        expected = [cell for stem in stems for cell in body(CHAPTER / f"{stem}.py")[1]]
+        assert sources == expected, (
+            f"{name} is stale: run python build_notebooks.py --execute")
+        if name != "safety_model.ipynb":
+            cells = [c for c in notebook.cells if c.cell_type == "code"]
+            printing = [c for c in cells if "print(" in c.source]
+            assert all(c.outputs for c in printing), f"{name}: a printing cell has no saved output"

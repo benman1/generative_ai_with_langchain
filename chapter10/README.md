@@ -5,10 +5,14 @@ Every listing except L11 runs offline with a scripted model, so no API key is ne
 The printed code of each listing sits between `# listing:start` and `# listing:end`;
 the rest of each file is the demo around it.
 
+## Notebooks
+
+The book's code ships as three notebooks, like chapters 1 to 8: `security_and_compliance.ipynb`, `guardrails.ipynb` and `safety_model.ipynb` (needs the model download). They are generated from the `l*.py` listing scripts, which stay the source and are what the tests run. After editing a script, run `python build_notebooks.py --execute` and commit the notebooks with it.
+
 ## Setup
 
 ```
-pip install -r chapter10/requirements.txt
+pip install -r chapter10/requirements.txt jupyter nbformat nbclient
 pytest chapter10/tests -q
 ```
 
