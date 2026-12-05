@@ -1,0 +1,37 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: langchain-app
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: langchain-app
+  template:
+    metadata:
+      labels:
+        app: langchain-app
+    spec:
+      containers:
+        - name: langchain-app
+          image: your-registry/langchain-app:1.0.0
+          ports:
+            - containerPort: 8000
+          env:
+            - name: MODEL_NAME
+              value: "anthropic:claude-haiku-5-5"
+          envFrom:
+            - secretRef:
+                name: langchain-secrets
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "100m"
+            limits:
+              memory: "512Mi"
+              cpu: "300m"
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: 8000
+            periodSeconds: 10
