@@ -4,7 +4,7 @@ import subprocess
 from urllib.parse import urlparse
 
 from langchain.agents import create_agent
-from langchain_core.messages import AIMessage, ToolMessage
+from langchain_core.messages import ToolMessage
 from langchain_core.tools import tool
 
 
@@ -18,15 +18,21 @@ def ping(url: str, return_error: bool = False) -> str:
     return completed.stdout
 
 
-def trajectory(result: dict) -> list[dict]:
+def trajectory(out: dict) -> list[dict]:
     """Pair every tool call the model made with the output it got back."""
-    outputs = {m.tool_call_id: m.content for m in result["messages"] if isinstance(m, ToolMessage)}
-    return [
-        {"tool": call["name"], "args": call["args"], "output": outputs.get(call["id"])}
-        for message in result["messages"]
-        if isinstance(message, AIMessage)
-        for call in message.tool_calls
-    ]
+    done = {
+        m.tool_call_id: m.content
+        for m in out["messages"]
+        if isinstance(m, ToolMessage)
+    }
+    steps = []
+    for m in out["messages"]:
+        for c in getattr(m, "tool_calls", []):
+            output = done.get(c["id"])
+            steps.append(
+                {"tool": c["name"], "args": c["args"], "output": output}
+            )
+    return steps
 
 
 if __name__ == "__main__":
