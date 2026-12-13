@@ -4,7 +4,6 @@ import subprocess
 from urllib.parse import urlparse
 
 from langchain.agents import create_agent
-from langchain_core.messages import ToolMessage
 from langchain_core.tools import tool
 
 
@@ -20,13 +19,10 @@ def ping(url: str, return_error: bool = False) -> str:
 
 def trajectory(out: dict) -> list[dict]:
     """Pair every tool call the model made with the output it got back."""
-    done = {
-        m.tool_call_id: m.content
-        for m in out["messages"]
-        if isinstance(m, ToolMessage)
-    }
+    msgs = out["messages"]
+    done = {m.tool_call_id: m.content for m in msgs if m.type == "tool"}
     steps = []
-    for m in out["messages"]:
+    for m in msgs:
         for c in getattr(m, "tool_calls", []):
             output = done.get(c["id"])
             steps.append(
